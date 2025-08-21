@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Client Manager</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --text: #000000c0;
+      --primary: #2a2359;
+      --danger: #dc2626;
+      --border: #b5bbc2;
+      --muted: #6b7280;
+      --light: #dbd5ff; 
+    }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background-color: var(--bg);
+      color: var(--fg);
+    }
+    a{ color: var(--light) }
+    header {
+      position: sticky;top:0;z-index:10;
+      background:var(--light);
+      border-bottom:1px solid var(--light);
+      padding: .75rem 1rem;
+      display:flex;
+      align-items:center;
+      gap:.75rem;
+    }
+    .logo {
+      width:2.25rem;
+      height:2.25rem;
+      border-radius:.75rem;
+      background:var(--primary);
+      color:white;
+      display:grid;
+      place-items:center;
+      font-weight:bold;
+    }
+    .chip {
+      padding:.25rem .6rem;
+      border-radius:999px;
+      background:var(--primary);
+      font-size:.8rem;
+      color:var(--bg);
+    }
+    main {
+      max-width:1200px;
+      margin:auto;
+      padding:1.5rem;
+    }
+    .card {
+      background:white;
+      border:1px solid var(--border);
+      border-radius:1rem;
+      padding:1.5rem;
+      box-shadow:0 1px 2px rgba(0,0,0,.05);
+    }
+    /* Buttons */
+    .btn {
+      padding:.6rem 1.2rem;
+      border-radius:.5rem;
+      font-weight:500;
+      border:none;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .btn-ghost { background:white; border:1px solid var(--border); }
+    .btn-ghost:hover { border:1px solid var(--primary);}
+    .btn-primary { background:var(--primary); color:white; border: 2px solid transparent; }
+    .btn-primary:hover { background:var(--bg); color: var(--primary); border: 2px solid var(--primary); }
+    .btn-danger {color:var(--fg);border:2px solid var(--danger)  }
+    .btn-danger:hover { background:var(--danger); color: white; }
+    .btn:hover { box-shadow:0 1px 3px rgba(0,0,0,.1); }
+    /* Table */
+    table {
+      width: 100%;
+      border-spacing: 0; 
+    }
+    th, td {
+      border-bottom: 1px solid var(--border); 
+      border-left: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+    }
+    tr:last-child td {
+      border-bottom: none; 
+    }
+    /* Dialog forms */
+    dialog{
+      border: 3px solid var(--fg); 
+      border-radius: 1rem;  
+      box-shadow: none;      
+      padding: 0;            
+    }
+    dialog form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1rem;
+      max-width: 800px;              
+      width: fit-content;            
+      background: #fff;
+      box-sizing: border-box;
+    }
+    /* Grid for inputs */
+    .form-grid {
+      display: grid;
+      gap: 0.5rem;
+    }
+    .form-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+    }
+    .form-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+    }
+    /* Inputs & selects */
+    .input, select {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: white;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+    }
+    /* Director rows */
+    .director-row {
+      gap: 0.5rem;
+      border: 1px solid var(--fg);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      background: #fefefe;
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+    }
+      .director-row .input {
+        width: 100%;
+      }
+    .director-row .d_remove {
+      position: relative;
+      margin-top: 5px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.8rem;
+    }
+    /* Dialog footer */
+    .dialog-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+    }
+    /* Dialog header */
+    .dialog-head {
+      display: flex;
+      justify-content: space-between; 
+      align-items: center;            
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .dialog-head .btn-ghost {
+      flex-shrink: 0;
+    }
+    dialog {
+      max-width: 95vw;
+      width: fit-content;
+    }
+    .hidden { display:none !important; }
+    /* Result Cards Grid */
+    .result-grid {
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 600px) {
+      .result-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      }
+    }
+    /* Card Styling */
+    .result-card {
+      background: var(--primary);
+      border: 2px solid transparent;
+      border-radius: 0.5rem;
+      color: var(--bg);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      cursor: pointer;
+    }
+    .result-card:hover {
+      background-color: var(--bg);
+      color: var(--primary);
+      border: 2px solid var(--primary);
+    }
+    .result-header {
+      padding: 1rem;
+      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="logo">CM</div>
+    <div>
+      <div style="font-weight:800; letter-spacing:.02em;">Client Manager</div>
+      <div class="muted" style="font-size:.8rem">By Derik Korf</div>
+    </div>
+    <span class="chip" id="userEmail" style="margin-left:auto">Not signed in</span>
+    <button id="logoutBtn" class="btn btn-danger hidden">Log out</button>
+  </header>
+
+  <main>
+    <!-- AUTH VIEW -->
+    <section id="authView" style="max-width:400px; margin:auto;">
+      <div class="card">
+        <h2 style="margin:0 0 .25rem 0; font-size:1.1rem; font-weight:600;">Sign in</h2>
+        <p style="margin:0 0 1rem; font-size:.9rem; color:var(--muted);">
+          Use the shared credentials to manage clients.
+        </p>
+        <form id="loginForm" class="form-grid">
+          <input id="email" type="email" required class="input" placeholder="team@yourcompany.com" />
+          <input id="password" type="password" required class="input" placeholder="••••••••" />
+          <button class="btn btn-primary" type="submit">Sign in</button>
+          <p id="authError" style="font-size:.85rem; color:var(--danger);" class="hidden"></p>
+        </form>
+      </div>
+    </section>
+     <!-- APP VIEW -->
+    <section id="appView" class="hidden">
+      <!-- Toolbar -->
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+        <div style="flex:1; display:flex; gap:0.5rem;">
+          <input id="searchInput" class="input" placeholder="Search..." />
+          <button id="clearSearch" class="btn btn-ghost">Clear</button>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <select id="addType" class="select">
+            <option value="company">Add Company</option>
+            <option value="individual">Add Individual</option>
+          </select>
+          <button id="addEntityBtn" class="btn btn-primary">Add</button>
+        </div>
+      </div>
+
+       <!-- Results -->
+      <div style="display:grid; gap:1.5rem;">
+        <!-- Companies -->
+        <section>
+          <div style="display:flex; justify-content:space-between; margin-bottom:.25rem;">
+            <h3 style="font-weight:600;">Companies</h3>
+            <span style="font-size:.9rem; color:var(--muted);" id="companiesCount">0</span>
+          </div>
+          <div id="companiesList" class="result-grid"></div>
+          <p id="companiesEmpty" style="font-size:.9rem; color:var(--muted); padding:.5rem; background:white; border:1px solid var(--border); border-radius:.5rem; width: 100px;">
+            No companies.
+          </p>
+        </section>
+        <!-- Individuals -->
+        <section>
+          <div style="display:flex; justify-content:space-between; margin-bottom:.25rem;">
+            <h3 style="font-weight:600;">Individuals</h3>
+            <span style="font-size:.9rem; color:var(--muted);" id="individualsCount">0</span>
+          </div>
+          <div id="individualsList" class="result-grid"></div>
+          <p id="individualsEmpty" style="font-size:.9rem; color:var(--muted); padding:.5rem; background:white; border:1px solid var(--border); border-radius:.5rem; width: 100px;">
+            No individuals.
+          </p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+    <!-- Company View Dialog -->
+  <dialog id="companyViewDialog">
+    <div style="padding:1rem;">
+      <h3>Company Details</h3>
+      <div id="companyViewContent"></div>
+      <div style="text-align:right; margin-top:1rem;">
+        <button id="editCompanyViewBtn" class="btn btn-primary">Edit</button>
+        <button id="closeCompanyViewBtn" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+  <!-- Individual View Dialog -->
+  <dialog id="individualViewDialog">
+    <div style="padding:1rem; max-width:600px;">
+      <h3>Individual Details</h3>
+      <div id="individualViewContent"></div>
+      <div style="text-align:right; margin-top:1rem;">
+        <button id="editIndividualViewBtn" class="btn btn-primary">Edit</button>
+        <button id="closeIndividualViewBtn" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- COMPANY DIALOG -->
+  <dialog id="companyDialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Company</h3>
+        <button id="closeCompanyDialog" class="btn btn-ghost" value="cancel">✖</button>
+      </div>
+      <div>
+        <section>
+          <h4 style="margin-bottom:10px;">Company Details</h4>
+          <div class="form-grid cols-3">
+            <div>
+              <label for="co_name">Company Name <span style="color:red;">*</span></label>
+              <input id="co_name" class="input" placeholder="Nike (Pty)" />
+            </div>
+            <div>
+              <label for="co_reg">Registration Number</label>
+              <input id="co_reg" class="input" placeholder="2012/123456/07" />
+            </div>
+            <div>
+              <label for="co_started">Start Date</label>
+              <input id="co_started" type="date" class="input" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label for="co_address">Address</label>
+              <input id="co_address" class="input" placeholder="123 Business Rd, Pretoria" />
+            </div>
+            <div>
+              <label for="co_vat">VAT Number</label>
+              <input id="co_vat" class="input" placeholder="#123456789" />
+            </div>
+            <div>
+              <label for="co_incomeTax">Income Tax Number</label>
+              <input id="co_incomeTax" class="input" placeholder="#123456789" />
+            </div>
+            <div>
+              <label for="co_payE">PAYE Number</label>
+              <input id="co_payE" class="input" placeholder="#123456789" />
+            </div>
+            <div>
+              <label for="co_officer">Public Officer</label>
+              <input id="co_officer" class="input" placeholder="Full name (Optional)" />
+            </div>
+            <div>
+              <label for="co_rep">Representative</label>
+              <input id="co_rep" class="input" placeholder="Full name (Optional)" />
+            </div>
+          </div>
+        </section>
+        <!-- Directors -->
+        <section style="margin-top:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="section-title">Directors</div>
+            <button id="addDirectorBtn" type="button" class="btn btn-ghost" style="margin-bottom: 10px;">+ Add director</button>
+          </div>
+          <div id="directorsContainer" class="form-grid"></div>
+        </section>
+      </div>
+      <div class="dialog-foot">
+        <div style="font-size:.8rem; color:var(--muted);" id="coMeta"></div>
+        <div style="display:flex; gap:0.5rem;">
+          <button id="deleteCompanyBtn" class="btn btn-danger hidden" type="button">Delete</button>
+          <button id="saveCompanyBtn" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </div>
+      <!-- Hidden -->
+      <input type="hidden" id="co_id" />
+    </form>
+  </dialog>
+  <!-- INDIVIDUAL DIALOG -->
+  <dialog id="individualDialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h3>Individual</h3>
+        <button id="closeIndividualDialog" class="btn btn-ghost" value="cancel">✖</button>
+      </div>
+      <div>
+        <section>
+          <h4 style="margin-bottom:10px;">Client Details</h4>
+          <div class="form-grid cols-3">
+            <div>
+              <label for="in_first">First Name <span style="color: red;">*</span></label>
+              <input id="in_first" class="input" placeholder="Petra" />
+            </div>
+            <div>
+              <label for="in_surname">Surname <span style="color: red;">*</span></label>
+              <input id="in_surname" class="input" placeholder="Jansen van Vuuren" />
+            </div>
+            <div>
+              <label for="in_birth">Birth Date</label>
+              <input id="in_birth" type="date" class="input" />
+            </div>
+            <div>
+              <label for="in_id">ID Number</label>
+              <input id="in_id" class="input" placeholder="0123456789" />
+            </div>
+            <div>
+              <label for="in_id_issue">ID Issue Date</label>
+              <input id="in_id_issue" type="date" class="input" />
+            </div>
+            <div>
+              <label for="in_passport">Passport (Optional)</label>
+              <input id="in_passport" class="input" placeholder="A1234567" />
+            </div>
+             <div>
+              <label for="in_email">Email</label>
+              <input id="in_email" type="email" class="input" placeholder="client@email.com" />
+            </div>
+            <div>
+              <label for="in_cell">Cell Number</label>
+              <input id="in_cell" class="input" placeholder="082 123 4567" />
+            </div>
+            <div>
+              <label for="in_tax">Income Tax Number</label>
+              <input id="in_tax" class="input" placeholder="#123456789" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label for="in_address">Address</label>
+              <input id="in_address" class="input" placeholder="45 Long St, Cape Town" />
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="dialog-foot">
+        <div style="font-size:.8rem; color:var(--muted);" id="inMeta"></div>
+        <div style="display:flex; gap:0.5rem;">
+          <button id="deleteIndividualBtn" class="btn btn-danger hidden" type="button">Delete</button>
+          <button id="saveIndividualBtn" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </div>
+      <input type="hidden" id="in_iddoc" />
+    </form>
+  </dialog>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, doc, getDoc, updateDoc, deleteDoc,
+      query, orderBy, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Firebase web app config 
+    const firebaseConfig = {
+        apiKey: "AIzaSyBpdbVBCFk6_BddXMJcGkWiNOIvk1pva9E",
+        authDomain: "clientmanager-527aa.firebaseapp.com",
+        projectId: "clientmanager-527aa",
+        storageBucket: "clientmanager-527aa.firebasestorage.app",
+        messagingSenderId: "800347092392",
+        appId: "1:800347092392:web:d329b146cac8ef38ad599d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    /* DOM helpers */
+    const $ = (id) => document.getElementById(id);
+    // Auth
+    const authView = $("authView"), appView = $("appView"), userEmail = $("userEmail"), logoutBtn = $("logoutBtn");
+    const loginForm = $("loginForm"), authError = $("authError");
+    // Toolbar and lists
+    const searchInput = $("searchInput"), clearSearch = $("clearSearch"), addType = $("addType"), addEntityBtn = $("addEntityBtn");
+    // Company dialog
+    const companyDialog = $("companyDialog"), closeCompanyDialog = $("closeCompanyDialog");
+    const co_id = $("co_id"), co_name = $("co_name"), co_reg = $("co_reg"), co_started = $("co_started"), co_address = $("co_address"), co_vat = $("co_vat");
+    const addDirectorBtn = $("addDirectorBtn"), directorsContainer = $("directorsContainer"), saveCompanyBtn = $("saveCompanyBtn"), deleteCompanyBtn = $("deleteCompanyBtn"), coMeta = $("coMeta");
+    // Individual dialog
+    const individualDialog = $("individualDialog"), closeIndividualDialog = $("closeIndividualDialog");
+    const in_iddoc = $("in_iddoc"), in_first = $("in_first"), in_surname = $("in_surname"), in_id_issue = $("in_id_issue"), in_id = $("in_id"), in_email = $("in_email"),in_birth = $("in_birth"), in_cell = $("in_cell"), in_passport = $("in_passport"), in_tax = $("in_tax"), in_address = $("in_address");
+    const saveIndividualBtn = $("saveIndividualBtn"), deleteIndividualBtn = $("deleteIndividualBtn"), inMeta = $("inMeta");
+    // Selectors
+    const companiesList = document.getElementById("companiesList");
+    const individualsList = document.getElementById("individualsList");
+
+    /* State */
+    let unsubscribeCompanies = null;
+    let unsubscribeIndividuals = null;
+    let companies = [];
+    let individuals = [];
+
+    /* Auth flow */
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        userEmail.textContent = user.email || "Signed in";
+        logoutBtn.classList.remove("hidden");
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        startListeners();
+      } else {
+        userEmail.textContent = "Not signed in";
+        logoutBtn.classList.add("hidden");
+        appView.classList.add("hidden");
+        authView.classList.remove("hidden");
+        stopListeners();
+        clearTables();
+      }
+    });
+
+    loginForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.classList.add("hidden");
+      try {
+        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+        loginForm.reset();
+      } catch (err) {
+        authError.textContent = err.message;
+        authError.classList.remove("hidden");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    /* Firestore listeners */
+    function startListeners() {
+      if (unsubscribeCompanies) unsubscribeCompanies();
+      if (unsubscribeIndividuals) unsubscribeIndividuals();
+
+      const qc = query(collection(db, "companies"), orderBy("name"));
+      unsubscribeCompanies = onSnapshot(qc, (snap) => {
+        companies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderCards();
+      });
+
+      const qi = query(collection(db, "individuals"), orderBy("surname"));
+      unsubscribeIndividuals = onSnapshot(qi, (snap) => {
+        individuals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderCards();
+      });
+    }
+
+    function stopListeners() {
+      if (unsubscribeCompanies) { unsubscribeCompanies(); unsubscribeCompanies = null; }
+      if (unsubscribeIndividuals) { unsubscribeIndividuals(); unsubscribeIndividuals = null; }
+    }
+
+    /* Search + Render */
+    searchInput.addEventListener("input", renderCards);
+    clearSearch.addEventListener("click", () => { 
+      searchInput.value = ""; 
+      renderCards(); 
+    });
+
+    function renderCards() {
+      const term = searchInput.value.trim().toLowerCase();
+
+      /** Filter companies **/
+      const filteredCompanies = !term ? companies : companies.filter(c =>
+        (c.name || "").toLowerCase().includes(term)
+      );
+
+      companiesList.innerHTML = filteredCompanies.map(c => `
+        <div class="result-card" data-id="${c.id}" data-type="company">
+          <div class="result-header">${escapeHtml(c.name || "Untitled Company")}</div>
+        </div>
+      `).join("");
+
+      // Attach Edit button handlers
+      companiesList.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation(); // prevent toggling details
+          const card = btn.closest(".result-card");
+          openCompany(card.dataset.id);
+        });
+      });
+
+      toggleEmpty(companiesList, companiesEmpty, filteredCompanies.length);
+      companiesCount.textContent = `${filteredCompanies.length} shown`;
+
+      /* Filter individuals */
+      const filteredIndividuals = !term ? individuals : individuals.filter(i =>
+        ((i.firstName || "") + " " + (i.surname || "")).toLowerCase().includes(term)
+      );
+
+      individualsList.innerHTML = filteredIndividuals.map(i => `
+        <div class="result-card" data-id="${i.id}" data-type="individual">
+          <div class="result-header">${escapeHtml(i.firstName || "")} ${escapeHtml(i.surname || "")}</div>
+        </div>
+      `).join("");
+
+      // Attach Individual Edit button handlers
+      individualsList.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation(); // prevent toggling details
+          const card = btn.closest(".result-card");
+          openIndividual(card.dataset.id);
+        });
+      });
+
+      toggleEmpty(individualsList, individualsEmpty, filteredIndividuals.length);
+      individualsCount.textContent = `${filteredIndividuals.length} shown`;
+
+      /* Add toggle logic for details */
+      document.querySelectorAll(".result-card").forEach(card => {
+        card.addEventListener("click", e => {
+          if (e.target.closest("button")) return;
+          const type = card.dataset.type;
+          const id = card.dataset.id;
+          if (type === "company") viewCompanyDetails(id);
+          else if (type === "individual") viewIndividualDetails(id);
+        });
+      });
+    }
+
+    const companyViewDialog = $("companyViewDialog");
+    const companyViewContent = $("companyViewContent");
+    $("closeCompanyViewBtn").addEventListener("click", () => companyViewDialog.close());
+
+    function viewCompanyDetails(id) {
+      const company = companies.find(c => c.id === id);
+      if (!company) return;
+
+      // Company info table
+      let html = `
+        <table style="width:100%; border-collapse:collapse; margin-bottom:1rem;">
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Company name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.name)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Registration number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.registrationNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Started date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.startedDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.address)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">VAT number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.vatNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income tax number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.incomeTaxNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">PAYE number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.payENumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Public officer:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.publicOfficer)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Representative:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.representative)}</td></tr>
+        </table>
+      `;
+      // Directors table - horizontal scroll
+      if (company.directors?.length) {
+        html += `<h3>Directors:</h3>
+          <div style="overflow-x:auto;">
+            <table style="border-collapse:collapse; display:flex; gap:1rem;">`;
+
+        company.directors.forEach(d => {
+          html += `
+            <tbody style="border:1px solid #ccc; border-radius:8px; flex-shrink:0; min-width:220px; padding:0.5rem;">
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.firstName)} ${escapeHtml(d.surname)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idNumber)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID issue date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idIssueDate)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.email)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.cell)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Birth date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.birthDate)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.passport)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.address)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income tax:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.incomeTaxNumber)}</td></tr>
+            </tbody>
+          `;
+        });
+
+        html += `</table></div>`;
+      }
+
+      companyViewContent.innerHTML = html;
+
+      // Show dialog
+      companyViewDialog.showModal();
+
+      // Edit button
+      editCompanyViewBtn.onclick = () => {
+        companyViewDialog.close();
+        openCompany(id);
+      };
+    }
+
+    const individualViewDialog = $("individualViewDialog");
+    const individualViewContent = $("individualViewContent");
+    $("closeIndividualViewBtn").addEventListener("click", () => individualViewDialog.close());
+
+    function viewIndividualDetails(id) {
+      const individual = individuals.find(i => i.id === id);
+      if (!individual) return;
+
+      // Individual info table
+      const html = `
+        <table style="width:100%; border-collapse:collapse; margin-bottom:1rem;">
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">First Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.firstName)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Surname:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.surname)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.idNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID Issue Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.idIssueDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.email)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.cell)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Birth Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.birthDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.passport)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.address)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income Tax Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.incomeTaxNumber)}</td></tr>
+        </table>
+      `;
+
+      individualViewContent.innerHTML = html;
+
+      // Show dialog
+      individualViewDialog.showModal();
+
+      // Edit button
+      editIndividualViewBtn.onclick = () => {
+        individualViewDialog.close();
+        openIndividual(id);
+      };
+    }
+
+    function detailRow(label, value) {
+      return `
+        <div class="detail-row">
+          <div class="detail-key">${escapeHtml(label)}</div>
+          <div class="detail-value">${escapeHtml(value || "")}</div>
+        </div>
+      `;
+    }
+
+    function toggleEmpty(listEl, emptyEl, count) {
+      listEl.style.display = count === 0 ? "none" : "grid";
+      emptyEl.style.display = count === 0 ? "block" : "none";
+    }
+
+    function clearTables() {
+      companiesList.innerHTML = "";
+      individualsList.innerHTML = "";
+      toggleEmpty(companiesList, companiesEmpty, 0);
+      toggleEmpty(individualsList, individualsEmpty, 0);
+      companiesCount.textContent = "0";
+      individualsCount.textContent = "0";
+    }
+
+    /* Add buttons */
+    addEntityBtn.addEventListener("click", () => {
+      const t = addType.value;
+      if (t === "company") openCompany(); else openIndividual();
+    });
+
+    /* Company dialog logic */
+    closeCompanyDialog.addEventListener("click", (e) => { e.preventDefault(); companyDialog.close(); });
+    addDirectorBtn.addEventListener("click", () => addDirectorRow());
+
+    companyDialog.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = readCompanyPayload();
+        if (!payload.name) throw new Error("Company name is required");
+
+        const id = co_id.value;
+        if (id) {
+          await updateDoc(doc(db, "companies", id), { ...payload, updatedAt: serverTimestamp() });
+        } else {
+          await addDoc(collection(db, "companies"), { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        }
+        companyDialog.close();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    deleteCompanyBtn.addEventListener("click", async () => {
+      const id = co_id.value;
+      if (!id) return;
+      if (confirm("Delete this company? This cannot be undone.")) {
+        await deleteDoc(doc(db, "companies", id));
+        companyDialog.close();
+      }
+    });
+
+    async function openCompany(id) {
+      resetCompanyForm();
+      if (id) {
+        const snap = await getDoc(doc(db, "companies", id));
+        if (snap.exists()) {
+          const c = snap.data();
+          co_id.value = id;
+          co_name.value = c.name || "";
+          co_reg.value = c.registrationNumber || "";
+          co_started.value = c.startedDate || "";
+          co_address.value = c.address || "";
+          co_vat.value = c.vatNumber || "";
+          co_incomeTax.value = c.incomeTaxNumber || "";
+          co_payE.value = c.payENumber || "";
+          co_officer.value = c.publicOfficer || "";
+          co_rep.value = c.representative || "";
+          (c.directors || []).forEach(d => addDirectorRow(d));
+          coMeta.textContent = metaText(c);
+          deleteCompanyBtn.classList.remove("hidden");
+        }
+      } else {
+        deleteCompanyBtn.classList.add("hidden");
+        coMeta.textContent = "";
+      }
+      companyDialog.showModal();
+    }
+
+    function resetCompanyForm() {
+      co_id.value = "";
+      co_name.value = "";
+      co_reg.value = "";
+      co_started.value = "";
+      co_address.value = "";
+      co_vat.value = "";
+      co_incomeTax.value = "";
+      co_payE.value = "";
+      co_officer.value = "";
+      co_rep.value = "";
+      directorsContainer.innerHTML = "";
+    }
+
+    function readCompanyPayload() {
+      const directors = Array.from(directorsContainer.querySelectorAll(".director-row")).map(row => ({
+        dirId: row.dataset.dirId || genId(),
+        firstName: val(row, ".d_first"),
+        surname: val(row, ".d_surname"),
+        idIssueDate: val(row, ".d_id_issue"),
+        idNumber: val(row, ".d_id"),
+        email: val(row, ".d_email"),
+        birthDate: val(row, ".d_birth"), 
+        cell: val(row, ".d_cell"),
+        passport: val(row, ".d_passport"),
+        address: val(row, ".d_address"),
+        incomeTaxNumber: val(row, ".d_tax")
+      }));
+      return {
+        name: co_name.value.trim(),
+        registrationNumber: co_reg.value.trim(),
+        startedDate: co_started.value,
+        address: co_address.value.trim(),
+        vatNumber: co_vat.value.trim(),
+        incomeTaxNumber: co_incomeTax.value.trim(),
+        payENumber: co_payE.value.trim(),
+        publicOfficer: co_officer.value.trim(),
+        representative: co_rep.value.trim(),
+        directors,
+      };
+    }
+
+    function addDirectorRow(data = {}) {
+      const row = document.createElement("div");
+      row.className = "director-row border border-gray-200 rounded-xl p-3";
+      row.dataset.dirId = data.dirId || genId();
+
+      row.innerHTML = `
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label>First Name <span style="color:red">*</span></label>
+            <input class="input d_first" placeholder="Petra" value="${escAttr(data.firstName)}" />
+          </div>
+          <div>
+            <label>Surname <span style="color:red">*</span></label>
+            <input class="input d_surname" placeholder="Jansen van Vuurent" value="${escAttr(data.surname)}" />
+          </div>
+          <div>
+            <label>ID Issue Date</label>
+            <input class="input d_id_issue" type="date" value="${escAttr(data.idIssueDate)}" />
+          </div>
+          <div>
+            <label>ID Number</label>
+            <input class="input d_id" placeholder="123456789" value="${escAttr(data.idNumber)}" />
+          </div>
+          <div>
+            <label>Email</label>
+            <input class="input d_email" type="email" placeholder="director@email.com" value="${escAttr(data.email)}" />
+          </div>
+          <div>
+            <label>Birth Date</label>
+            <input class="input d_birth" type="date" value="${escAttr(data.birthDate)}" />
+          </div>
+          <div>
+            <label>Cell Number</label>
+            <input class="input d_cell" placeholder="082 123 4567" value="${escAttr(data.cell)}" />
+          </div>
+          <div>
+            <label>Passport (Optional)</label>
+            <input class="input d_passport" placeholder="A1234567" value="${escAttr(data.passport)}" />
+          </div>
+          <div>
+            <label>Income Tax Number</label>
+            <input class="input d_tax" placeholder="#123456789" value="${escAttr(data.incomeTaxNumber)}" />
+          </div>
+          <div class="md:col-span-2">
+            <label>Address</label>
+            <input class="input d_address" placeholder="45 Long St, Cape Town" value="${escAttr(data.address)}" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-end gap-2">
+          <button type="button" class="btn btn-danger d_remove">Remove</button>
+        </div>
+      `;
+
+      row.querySelector(".d_remove").addEventListener("click", () => row.remove());
+      directorsContainer.appendChild(row);
+    }
+
+
+    /* Individual dialog logic */
+    closeIndividualDialog.addEventListener("click", (e) => { e.preventDefault(); individualDialog.close(); });
+
+    individualDialog.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          firstName: in_first.value.trim(),
+          surname: in_surname.value.trim(),
+          idIssueDate: in_id_issue.value,
+          idNumber: in_id.value.trim(),
+          email: in_email.value.trim(),
+          birthDate: in_birth.value, 
+          cell: in_cell.value.trim(),
+          passport: in_passport.value.trim(),
+          incomeTaxNumber: in_tax.value.trim(),
+          address: in_address.value.trim(),
+          updatedAt: serverTimestamp()
+        };
+        if (!payload.firstName) throw new Error("Client name is required");
+        if (!payload.surname) throw new Error("Client surname is required");
+
+        const id = in_iddoc.value;
+        if (id) {
+          await updateDoc(doc(db, "individuals", id), payload);
+        } else {
+          await addDoc(collection(db, "individuals"), { ...payload, createdAt: serverTimestamp() });
+        }
+        individualDialog.close();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    deleteIndividualBtn.addEventListener("click", async () => {
+      const id = in_iddoc.value;
+      if (!id) return;
+      if (confirm("Delete this individual? This cannot be undone.")) {
+        await deleteDoc(doc(db, "individuals", id));
+        individualDialog.close();
+      }
+    });
+
+    async function openIndividual(id) {
+      resetIndividualForm();
+      if (id) {
+        const snap = await getDoc(doc(db, "individuals", id));
+        if (snap.exists()) {
+          const i = snap.data();
+          in_iddoc.value = id;
+          in_first.value = i.firstName || "";
+          in_surname.value = i.surname || "";
+          in_id_issue.value = i.idIssueDate || "";
+          in_id.value = i.idNumber || "";
+          in_email.value = i.email || "";
+          in_birth.value = i.birthDate || ""; 
+          in_cell.value = i.cell || "";
+          in_passport.value = i.passport || "";
+          in_tax.value = i.incomeTaxNumber || "";
+          in_address.value = i.address || "";
+          inMeta.textContent = metaText(i);
+          deleteIndividualBtn.classList.remove("hidden");
+        }
+      } else {
+        inMeta.textContent = "";
+        deleteIndividualBtn.classList.add("hidden");
+      }
+      individualDialog.showModal();
+    }
+
+    function resetIndividualForm() {
+      in_iddoc.value = "";
+      in_first.value = "";
+      in_surname.value = "";
+      in_id_issue.value = "";
+      in_id.value = "";
+      in_email.value = "";
+      in_id_issue.value = "";
+      in_cell.value = "";
+      in_passport.value = "";
+      in_tax.value = "";
+      in_address.value = "";
+    }
+
+    /* Utils */
+    function val(scope, sel) {
+      const el = scope.querySelector(sel);
+      return el ? el.value.trim() : "";
+    }
+    function escapeHtml(str = "") {
+      return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+    function escAttr(str = "") {
+      return escapeHtml(String(str));
+    }
+    function metaText(obj) {
+      const created = obj.createdAt?.toDate?.() || null;
+      const updated = obj.updatedAt?.toDate?.() || null;
+      const fmt = (d) => d ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d) : null;
+      const parts = [];
+      if (created) parts.push(`Created ${fmt(created)}`);
+      if (updated) parts.push(`Updated ${fmt(updated)}`);
+      return parts.join(" · ");
+    }
+    function genId() {
+      return Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+  </script>
+</body>
+</html>
