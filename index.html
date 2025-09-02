@@ -224,27 +224,12 @@
       <div style="font-weight:800; letter-spacing:.02em;">Client Manager</div>
       <div class="muted" style="font-size:.8rem">By Derik Korf</div>
     </div>
-    <span class="chip" id="userEmail" style="margin-left:auto">Not signed in</span>
-    <button id="logoutBtn" class="btn btn-danger hidden">Log out</button>
+    <span class="chip" id="userEmail" style="margin-left:auto">Demo</span>
   </header>
 
   <main>
-    <!-- AUTH VIEW -->
-    <section id="authView" style="max-width:400px; margin:auto;">
-      <div class="card">
-        <h2 style="margin:0 0 .25rem 0; font-size:1.1rem; font-weight:600;">Sign in</h2>
-        <p style="margin:0 0 1rem; font-size:.9rem; color:var(--muted);">
-          Use the shared credentials to manage clients.
-        </p>
-        <form id="loginForm" class="form-grid">
-          <input id="email" type="email" required class="input" placeholder="team@yourcompany.com" />
-          <input id="password" type="password" required class="input" placeholder="••••••••" />
-          <button class="btn btn-primary" type="submit">Sign in</button>
-          <p id="authError" style="font-size:.85rem; color:var(--danger);" class="hidden"></p>
-        </form>
-      </div>
-    </section>
-     <!-- APP VIEW -->
+
+    <!-- APP VIEW -->
     <section id="appView" class="hidden">
       <!-- Toolbar -->
       <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
@@ -261,7 +246,7 @@
         </div>
       </div>
 
-       <!-- Results -->
+      <!-- Results -->
       <div style="display:grid; gap:1.5rem;">
         <!-- Companies -->
         <section>
@@ -289,7 +274,7 @@
     </section>
   </main>
 
-    <!-- Company View Dialog -->
+  <!-- Company View Dialog -->
   <dialog id="companyViewDialog">
     <div style="padding:1rem;">
       <h3>Company Details</h3>
@@ -300,6 +285,7 @@
       </div>
     </div>
   </dialog>
+
   <!-- Individual View Dialog -->
   <dialog id="individualViewDialog">
     <div style="padding:1rem; max-width:600px;">
@@ -381,6 +367,7 @@
       <input type="hidden" id="co_id" />
     </form>
   </dialog>
+
   <!-- INDIVIDUAL DIALOG -->
   <dialog id="individualDialog">
     <form method="dialog">
@@ -416,7 +403,7 @@
               <label for="in_passport">Passport (Optional)</label>
               <input id="in_passport" class="input" placeholder="A1234567" />
             </div>
-             <div>
+            <div>
               <label for="in_email">Email</label>
               <input id="in_email" type="email" class="input" placeholder="client@email.com" />
             </div>
@@ -446,339 +433,465 @@
     </form>
   </dialog>
 
-  <!-- Firebase -->
+  <!-- LOCAL STORAGE APP (no Firebase) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore, collection, addDoc, doc, getDoc, updateDoc, deleteDoc,
-      query, orderBy, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // Firebase web app config 
-    const firebaseConfig = {
-        apiKey: "AIzaSyBpdbVBCFk6_BddXMJcGkWiNOIvk1pva9E",
-        authDomain: "clientmanager-527aa.firebaseapp.com",
-        projectId: "clientmanager-527aa",
-        storageBucket: "clientmanager-527aa.firebasestorage.app",
-        messagingSenderId: "800347092392",
-        appId: "1:800347092392:web:d329b146cac8ef38ad599d"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    /* DOM helpers */
+    /* =========================
+       Helpers / DOM
+    ==========================*/
     const $ = (id) => document.getElementById(id);
-    // Auth
-    const authView = $("authView"), appView = $("appView"), userEmail = $("userEmail"), logoutBtn = $("logoutBtn");
-    const loginForm = $("loginForm"), authError = $("authError");
-    // Toolbar and lists
-    const searchInput = $("searchInput"), clearSearch = $("clearSearch"), addType = $("addType"), addEntityBtn = $("addEntityBtn");
-    // Company dialog
-    const companyDialog = $("companyDialog"), closeCompanyDialog = $("closeCompanyDialog");
-    const co_id = $("co_id"), co_name = $("co_name"), co_reg = $("co_reg"), co_started = $("co_started"), co_address = $("co_address"), co_vat = $("co_vat");
-    const addDirectorBtn = $("addDirectorBtn"), directorsContainer = $("directorsContainer"), saveCompanyBtn = $("saveCompanyBtn"), deleteCompanyBtn = $("deleteCompanyBtn"), coMeta = $("coMeta");
-    // Individual dialog
-    const individualDialog = $("individualDialog"), closeIndividualDialog = $("closeIndividualDialog");
-    const in_iddoc = $("in_iddoc"), in_first = $("in_first"), in_surname = $("in_surname"), in_id_issue = $("in_id_issue"), in_id = $("in_id"), in_email = $("in_email"),in_birth = $("in_birth"), in_cell = $("in_cell"), in_passport = $("in_passport"), in_tax = $("in_tax"), in_address = $("in_address");
-    const saveIndividualBtn = $("saveIndividualBtn"), deleteIndividualBtn = $("deleteIndividualBtn"), inMeta = $("inMeta");
-    // Selectors
-    const companiesList = document.getElementById("companiesList");
-    const individualsList = document.getElementById("individualsList");
 
-    /* State */
-    let unsubscribeCompanies = null;
-    let unsubscribeIndividuals = null;
+    // Toolbar & lists
+    const searchInput = $("searchInput"),
+          clearSearch = $("clearSearch"),
+          addType = $("addType"),
+          addEntityBtn = $("addEntityBtn"),
+          companiesList = $("companiesList"),
+          individualsList = $("individualsList"),
+          companiesEmpty = $("companiesEmpty"),
+          individualsEmpty = $("individualsEmpty"),
+          companiesCount = $("companiesCount"),
+          individualsCount = $("individualsCount");
+
+    // Company dialog
+    const companyDialog = $("companyDialog"),
+          closeCompanyDialog = $("closeCompanyDialog"),
+          co_id = $("co_id"),
+          co_name = $("co_name"),
+          co_reg = $("co_reg"),
+          co_started = $("co_started"),
+          co_address = $("co_address"),
+          co_vat = $("co_vat"),
+          co_incomeTax = $("co_incomeTax"),
+          co_payE = $("co_payE"),
+          co_officer = $("co_officer"),
+          co_rep = $("co_rep"),
+          addDirectorBtn = $("addDirectorBtn"),
+          directorsContainer = $("directorsContainer"),
+          saveCompanyBtn = $("saveCompanyBtn"),
+          deleteCompanyBtn = $("deleteCompanyBtn"),
+          coMeta = $("coMeta");
+
+    // Individual dialog
+    const individualDialog = $("individualDialog"),
+          closeIndividualDialog = $("closeIndividualDialog"),
+          in_iddoc = $("in_iddoc"),
+          in_first = $("in_first"),
+          in_surname = $("in_surname"),
+          in_id_issue = $("in_id_issue"),
+          in_id = $("in_id"),
+          in_email = $("in_email"),
+          in_birth = $("in_birth"),
+          in_cell = $("in_cell"),
+          in_passport = $("in_passport"),
+          in_tax = $("in_tax"),
+          in_address = $("in_address"),
+          saveIndividualBtn = $("saveIndividualBtn"),
+          deleteIndividualBtn = $("deleteIndividualBtn"),
+          inMeta = $("inMeta");
+
+    // View dialogs
+    const companyViewDialog = $("companyViewDialog"),
+          companyViewContent = $("companyViewContent"),
+          individualViewDialog = $("individualViewDialog"),
+          individualViewContent = $("individualViewContent");
+
+
+  const STORAGE_KEY = "clientManagerDemo";
+
+  function genId() {
+    return Math.random().toString(36).slice(2, 10);
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }
+
+  /** Seed demo data if none exists */
+  function seedIfEmpty() {
+    const existing = loadState();
+    if (existing) {
+      companies = existing.companies || [];
+      individuals = existing.individuals || [];
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const id = () => genId();
+
+// ==== Example Directors ====
+const directors = [
+  // Famous
+  {
+    dirId: id(),
+    firstName: "Elon",
+    surname: "Musk",
+    idNumber: "7206285809089",
+    idIssueDate: "2015-07-12",
+    email: "elon@tesla.com",
+    birthDate: "1971-06-28",
+    cell: "083 111 2222",
+    passport: "MUSK12345",
+    address: "3500 Deer Creek Rd, Palo Alto, CA",
+    incomeTaxNumber: "TX9001234"
+  },
+  {
+    dirId: id(),
+    firstName: "Oprah",
+    surname: "Winfrey",
+    idNumber: "5401294809081",
+    idIssueDate: "2012-02-14",
+    email: "oprah@harpo.com",
+    birthDate: "1954-01-29",
+    cell: "082 222 3333",
+    passport: "OPRAH54321",
+    address: "Chicago, Illinois",
+    incomeTaxNumber: "TX9002345"
+  },
+  {
+    dirId: id(),
+    firstName: "Mark",
+    surname: "Zuckerberg",
+    idNumber: "8405144809082",
+    idIssueDate: "2010-09-01",
+    email: "mark@meta.com",
+    birthDate: "1984-05-14",
+    cell: "083 333 4444",
+    passport: "META11111",
+    address: "1 Hacker Way, Menlo Park",
+    incomeTaxNumber: "TX9003456"
+  },
+  {
+    dirId: id(),
+    firstName: "Bill",
+    surname: "Gates",
+    idNumber: "5501284809083",
+    idIssueDate: "2008-06-10",
+    email: "bill@microsoft.com",
+    birthDate: "1955-10-28",
+    cell: "082 444 5555",
+    passport: "BILL7890",
+    address: "Redmond, Washington",
+    incomeTaxNumber: "TX9006789"
+  },
+  {
+    dirId: id(),
+    firstName: "Jeff",
+    surname: "Bezos",
+    idNumber: "6401124809084",
+    idIssueDate: "2007-05-11",
+    email: "jeff@amazon.com",
+    birthDate: "1964-01-12",
+    cell: "083 555 6666",
+    passport: "AMZN1234",
+    address: "Seattle, Washington",
+    incomeTaxNumber: "TX9007890"
+  },
+
+  // South African local business owners
+  {
+    dirId: id(),
+    firstName: "Thandi",
+    surname: "Nkosi",
+    idNumber: "9001015009087",
+    idIssueDate: "2019-01-01",
+    email: "thandi@localbiz.co.za",
+    birthDate: "1990-01-01",
+    cell: "082 765 4321",
+    passport: "",
+    address: "12 Main Rd, Soweto, Johannesburg",
+    incomeTaxNumber: "TX9011111"
+  },
+  {
+    dirId: id(),
+    firstName: "Kabelo",
+    surname: "Mokoena",
+    idNumber: "8707076009086",
+    idIssueDate: "2016-03-15",
+    email: "kabelo@vibecafe.co.za",
+    birthDate: "1987-07-07",
+    cell: "082 654 7890",
+    passport: "",
+    address: "89 Vilakazi St, Soweto",
+    incomeTaxNumber: "TX9012222"
+  },
+  {
+    dirId: id(),
+    firstName: "Lerato",
+    surname: "Molefe",
+    idNumber: "9209204809085",
+    idIssueDate: "2020-02-11",
+    email: "lerato@techhub.co.za",
+    birthDate: "1992-09-20",
+    cell: "084 321 9876",
+    passport: "",
+    address: "14 Loop St, Cape Town",
+    incomeTaxNumber: "TX9013333"
+  },
+  {
+    dirId: id(),
+    firstName: "Sizwe",
+    surname: "Dlamini",
+    idNumber: "8303154809084",
+    idIssueDate: "2014-07-09",
+    email: "sizwe@dlaminiattorneys.co.za",
+    birthDate: "1983-03-15",
+    cell: "083 444 1111",
+    passport: "",
+    address: "101 Rivonia Rd, Sandton",
+    incomeTaxNumber: "TX9014444"
+  },
+  {
+    dirId: id(),
+    firstName: "Fatima",
+    surname: "Karim",
+    idNumber: "8808015009083",
+    idIssueDate: "2017-10-21",
+    email: "fatima@karimboutique.co.za",
+    birthDate: "1988-08-01",
+    cell: "082 222 8888",
+    passport: "",
+    address: "77 Longmarket St, Durban",
+    incomeTaxNumber: "TX9015555"
+  }
+];
+
+// ==== Companies ====
+companies = [
+  // Big internationals
+  { id: id(), name: "Tesla Motors SA", registrationNumber: "2003/000001/07", startedDate: "2003-07-01", address: "3500 Deer Creek Rd, Palo Alto, CA", vatNumber: "4040123456", incomeTaxNumber: "9020/111/09/2", payENumber: "700/111/0000", publicOfficer: "Elon Musk", representative: "Elon Musk", directors: [directors[0]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Amazon Web Services Africa", registrationNumber: "2007/000002/07", startedDate: "2007-11-15", address: "Cape Town, South Africa", vatNumber: "4040123457", incomeTaxNumber: "9020/222/09/2", payENumber: "700/222/0000", publicOfficer: "Jeff Bezos", representative: "Jeff Bezos", directors: [directors[4]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Microsoft SA", registrationNumber: "2008/000003/07", startedDate: "2008-06-10", address: "Redmond, Washington", vatNumber: "4040123458", incomeTaxNumber: "9020/333/09/2", payENumber: "700/333/0000", publicOfficer: "Bill Gates", representative: "Bill Gates", directors: [directors[3]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Meta Platforms Africa", registrationNumber: "2010/000004/07", startedDate: "2010-09-01", address: "1 Hacker Way, Menlo Park", vatNumber: "4040123459", incomeTaxNumber: "9020/444/09/2", payENumber: "700/444/0000", publicOfficer: "Mark Zuckerberg", representative: "Sipho Ndlovu", directors: [directors[2]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Harpo Productions SA", registrationNumber: "1990/000005/07", startedDate: "1990-01-15", address: "Chicago, Illinois", vatNumber: "4040123460", incomeTaxNumber: "9020/555/09/2", payENumber: "700/555/0000", publicOfficer: "Oprah Winfrey", representative: "Nomvula Khumalo", directors: [directors[1]], createdAt: now, updatedAt: now },
+
+  // Local small/medium businesses
+  { id: id(), name: "Soweto Bakery CC", registrationNumber: "2018/111222/23", startedDate: "2018-03-12", address: "12 Main Rd, Soweto", vatNumber: "4040444555", incomeTaxNumber: "9020/666/09/2", payENumber: "700/666/0000", publicOfficer: "Thandi Nkosi", representative: "Thandi Nkosi", directors: [directors[5]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Vibe Café", registrationNumber: "2016/111333/23", startedDate: "2016-07-01", address: "89 Vilakazi St, Soweto", vatNumber: "4040444566", incomeTaxNumber: "9020/777/09/2", payENumber: "700/777/0000", publicOfficer: "Kabelo Mokoena", representative: "Kabelo Mokoena", directors: [directors[6]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Cape Town Tech Hub", registrationNumber: "2020/111444/07", startedDate: "2020-11-15", address: "14 Loop St, Cape Town", vatNumber: "4040444577", incomeTaxNumber: "9020/888/09/2", payENumber: "700/888/0000", publicOfficer: "Lerato Molefe", representative: "Lerato Molefe", directors: [directors[7]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Dlamini Attorneys Inc.", registrationNumber: "2014/111555/21", startedDate: "2014-07-09", address: "101 Rivonia Rd, Sandton", vatNumber: "4040444588", incomeTaxNumber: "9020/999/09/2", payENumber: "700/999/0000", publicOfficer: "Sizwe Dlamini", representative: "Sizwe Dlamini", directors: [directors[8]], createdAt: now, updatedAt: now },
+  { id: id(), name: "Karim Boutique", registrationNumber: "2017/111666/23", startedDate: "2017-10-21", address: "77 Longmarket St, Durban", vatNumber: "4040444599", incomeTaxNumber: "9020/101/09/2", payENumber: "700/101/0000", publicOfficer: "Fatima Karim", representative: "Fatima Karim", directors: [directors[9]], createdAt: now, updatedAt: now },
+
+  // Fillers
+  { id: id(), name: "Ubuntu Coding Academy", registrationNumber: "2019/555111/07", startedDate: "2019-08-01", address: "Cape Town CBD", vatNumber: "4040555011", incomeTaxNumber: "9020/202/09/2", payENumber: "700/202/0000", publicOfficer: "John Doe", representative: "Lerato Molefe", directors: [], createdAt: now, updatedAt: now },
+  { id: id(), name: "Joburg Digital Media", registrationNumber: "2021/555222/07", startedDate: "2021-05-01", address: "Sandton, Johannesburg", vatNumber: "4040555022", incomeTaxNumber: "9020/303/09/2", payENumber: "700/303/0000", publicOfficer: "Sizwe Dlamini", representative: "Naledi Moeketsi", directors: [], createdAt: now, updatedAt: now },
+  { id: id(), name: "GreenEarth Farms", registrationNumber: "2015/555333/07", startedDate: "2015-02-15", address: "Stellenbosch", vatNumber: "4040555033", incomeTaxNumber: "9020/404/09/2", payENumber: "700/404/0000", publicOfficer: "Fatima Karim", representative: "Bongani Khumalo", directors: [], createdAt: now, updatedAt: now },
+  { id: id(), name: "Durban Surf School", registrationNumber: "2013/555444/07", startedDate: "2013-12-12", address: "Durban Beachfront", vatNumber: "4040555044", incomeTaxNumber: "9020/505/09/2", payENumber: "700/505/0000", publicOfficer: "John Doe", representative: "Zanele Ndlovu", directors: [], createdAt: now, updatedAt: now },
+  { id: id(), name: "Pretoria Legal Solutions", registrationNumber: "2011/555555/07", startedDate: "2011-07-01", address: "Pretoria CBD", vatNumber: "4040555055", incomeTaxNumber: "9020/606/09/2", payENumber: "700/606/0000", publicOfficer: "Thandi Nkosi", representative: "Adv. Sipho Khumalo", directors: [], createdAt: now, updatedAt: now }
+];
+
+// ==== Individuals ====
+individuals = [
+  // Global
+  { id: id(), firstName: "Elon", surname: "Musk", idIssueDate: "2015-07-12", idNumber: "7206285809089", email: "elon@example.com", birthDate: "1971-06-28", cell: "083 111 2222", passport: "MUSK12345", incomeTaxNumber: "TX9001234", address: "Palo Alto, CA", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Oprah", surname: "Winfrey", idIssueDate: "2012-02-14", idNumber: "5401294809081", email: "oprah@example.com", birthDate: "1954-01-29", cell: "082 222 3333", passport: "OPRAH54321", incomeTaxNumber: "TX9002345", address: "Chicago, Illinois", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Mark", surname: "Zuckerberg", idIssueDate: "2010-09-01", idNumber: "8405144809082", email: "mark@example.com", birthDate: "1984-05-14", cell: "083 333 4444", passport: "META11111", incomeTaxNumber: "TX9003456", address: "Menlo Park, California", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Bill", surname: "Gates", idIssueDate: "2008-06-10", idNumber: "5501284809083", email: "bill@example.com", birthDate: "1955-10-28", cell: "082 444 5555", passport: "BILL7890", incomeTaxNumber: "TX9006789", address: "Redmond, Washington", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Jeff", surname: "Bezos", idIssueDate: "2007-05-11", idNumber: "6401124809084", email: "jeff@example.com", birthDate: "1964-01-12", cell: "083 555 6666", passport: "AMZN1234", incomeTaxNumber: "TX9007890", address: "Seattle, Washington", createdAt: now, updatedAt: now },
+
+  // Local
+  { id: id(), firstName: "Thandi", surname: "Nkosi", idIssueDate: "2019-01-01", idNumber: "9001015009087", email: "thandi@example.com", birthDate: "1990-01-01", cell: "082 765 4321", passport: "", incomeTaxNumber: "TX9011111", address: "Soweto, Johannesburg", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Kabelo", surname: "Mokoena", idIssueDate: "2016-03-15", idNumber: "8707076009086", email: "kabelo@example.com", birthDate: "1987-07-07", cell: "082 654 7890", passport: "", incomeTaxNumber: "TX9012222", address: "Soweto, Johannesburg", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Lerato", surname: "Molefe", idIssueDate: "2020-02-11", idNumber: "9209204809085", email: "lerato@example.com", birthDate: "1992-09-20", cell: "084 321 9876", passport: "", incomeTaxNumber: "TX9013333", address: "Cape Town", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Sizwe", surname: "Dlamini", idIssueDate: "2014-07-09", idNumber: "8303154809084", email: "sizwe@example.com", birthDate: "1983-03-15", cell: "083 444 1111", passport: "", incomeTaxNumber: "TX9014444", address: "Sandton, Johannesburg", createdAt: now, updatedAt: now },
+  { id: id(), firstName: "Fatima", surname: "Karim", idIssueDate: "2017-10-21", idNumber: "8808015009083", email: "fatima@example.com", birthDate: "1988-08-01", cell: "082 222 8888", passport: "", incomeTaxNumber: "TX9015555", address: "Durban", createdAt: now, updatedAt: now },
+
+ ]
+
+
+    saveState({ companies, individuals });
+  }
+
+    /* =========================
+       App State (in-memory mirrors)
+    ==========================*/
     let companies = [];
     let individuals = [];
 
-    /* Auth flow */
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        userEmail.textContent = user.email || "Signed in";
-        logoutBtn.classList.remove("hidden");
-        authView.classList.add("hidden");
-        appView.classList.remove("hidden");
-        startListeners();
-      } else {
-        userEmail.textContent = "Not signed in";
-        logoutBtn.classList.add("hidden");
-        appView.classList.add("hidden");
-        authView.classList.remove("hidden");
-        stopListeners();
-        clearTables();
-      }
-    });
 
-    loginForm?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      authError.classList.add("hidden");
-      try {
-        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
-        loginForm.reset();
-      } catch (err) {
-        authError.textContent = err.message;
-        authError.classList.remove("hidden");
-      }
-    });
-
-    logoutBtn.addEventListener("click", () => signOut(auth));
-
-    /* Firestore listeners */
-    function startListeners() {
-      if (unsubscribeCompanies) unsubscribeCompanies();
-      if (unsubscribeIndividuals) unsubscribeIndividuals();
-
-      const qc = query(collection(db, "companies"), orderBy("name"));
-      unsubscribeCompanies = onSnapshot(qc, (snap) => {
-        companies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    /* =========================
+       Load + Render
+    ==========================*/
+      function loadAndRender() {
+        seedIfEmpty();
         renderCards();
-      });
+        document.getElementById("appView").classList.remove("hidden");
+      }
 
-      const qi = query(collection(db, "individuals"), orderBy("surname"));
-      unsubscribeIndividuals = onSnapshot(qi, (snap) => {
-        individuals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderCards();
-      });
+    function persist() {
+      saveState({ companies, individuals });
     }
 
-    function stopListeners() {
-      if (unsubscribeCompanies) { unsubscribeCompanies(); unsubscribeCompanies = null; }
-      if (unsubscribeIndividuals) { unsubscribeIndividuals(); unsubscribeIndividuals = null; }
-    }
-
-    /* Search + Render */
     searchInput.addEventListener("input", renderCards);
-    clearSearch.addEventListener("click", () => { 
-      searchInput.value = ""; 
-      renderCards(); 
-    });
+    clearSearch.addEventListener("click", () => { searchInput.value = ""; renderCards(); });
 
     function renderCards() {
-      const term = searchInput.value.trim().toLowerCase();
+      const term = (searchInput.value || "").trim().toLowerCase();
 
-      /** Filter companies **/
+      // Companies
       const filteredCompanies = !term ? companies : companies.filter(c =>
         (c.name || "").toLowerCase().includes(term)
       );
-
       companiesList.innerHTML = filteredCompanies.map(c => `
-        <div class="result-card" data-id="${c.id}" data-type="company">
+        <div class="result-card" data-id="${escAttr(c.id)}" data-type="company">
           <div class="result-header">${escapeHtml(c.name || "Untitled Company")}</div>
         </div>
       `).join("");
-
-      // Attach Edit button handlers
-      companiesList.querySelectorAll(".edit-btn").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation(); // prevent toggling details
-          const card = btn.closest(".result-card");
-          openCompany(card.dataset.id);
-        });
-      });
-
-      toggleEmpty(companiesList, companiesEmpty, filteredCompanies.length);
+      companiesEmpty.style.display = filteredCompanies.length ? "none" : "block";
       companiesCount.textContent = `${filteredCompanies.length} shown`;
 
-      /* Filter individuals */
+      // Individuals
       const filteredIndividuals = !term ? individuals : individuals.filter(i =>
-        ((i.firstName || "") + " " + (i.surname || "")).toLowerCase().includes(term)
+        (`${i.firstName || ""} ${i.surname || ""}`).toLowerCase().includes(term)
       );
-
       individualsList.innerHTML = filteredIndividuals.map(i => `
-        <div class="result-card" data-id="${i.id}" data-type="individual">
+        <div class="result-card" data-id="${escAttr(i.id)}" data-type="individual">
           <div class="result-header">${escapeHtml(i.firstName || "")} ${escapeHtml(i.surname || "")}</div>
         </div>
       `).join("");
-
-      // Attach Individual Edit button handlers
-      individualsList.querySelectorAll(".edit-btn").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation(); // prevent toggling details
-          const card = btn.closest(".result-card");
-          openIndividual(card.dataset.id);
-        });
-      });
-
-      toggleEmpty(individualsList, individualsEmpty, filteredIndividuals.length);
+      individualsEmpty.style.display = filteredIndividuals.length ? "none" : "block";
       individualsCount.textContent = `${filteredIndividuals.length} shown`;
 
-      /* Add toggle logic for details */
+      // Attach click handlers to open view
       document.querySelectorAll(".result-card").forEach(card => {
-        card.addEventListener("click", e => {
-          if (e.target.closest("button")) return;
-          const type = card.dataset.type;
-          const id = card.dataset.id;
+        const id = card.dataset.id;
+        const type = card.dataset.type;
+        card.addEventListener("click", () => {
           if (type === "company") viewCompanyDetails(id);
-          else if (type === "individual") viewIndividualDetails(id);
+          else viewIndividualDetails(id);
         });
       });
     }
 
-    const companyViewDialog = $("companyViewDialog");
-    const companyViewContent = $("companyViewContent");
+
+    /* =========================
+       View Dialogs
+    ==========================*/
     $("closeCompanyViewBtn").addEventListener("click", () => companyViewDialog.close());
+    $("closeIndividualViewBtn").addEventListener("click", () => individualViewDialog.close());
 
     function viewCompanyDetails(id) {
       const company = companies.find(c => c.id === id);
       if (!company) return;
 
-      // Company info table
       let html = `
         <table style="width:100%; border-collapse:collapse; margin-bottom:1rem;">
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Company name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.name)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Registration number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.registrationNumber)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Started date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.startedDate)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.address)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">VAT number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.vatNumber)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income tax number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.incomeTaxNumber)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">PAYE number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.payENumber)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Public officer:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.publicOfficer)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Representative:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.representative)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Company name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.name)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Registration number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.registrationNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Started date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.startedDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.address)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">VAT number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.vatNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Income tax number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.incomeTaxNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">PAYE number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.payENumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Public officer:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.publicOfficer)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Representative:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(company.representative)}</td></tr>
         </table>
       `;
-      // Directors table - horizontal scroll
+
       if (company.directors?.length) {
         html += `<h3>Directors:</h3>
           <div style="overflow-x:auto;">
             <table style="border-collapse:collapse; display:flex; gap:1rem;">`;
-
         company.directors.forEach(d => {
           html += `
             <tbody style="border:1px solid #ccc; border-radius:8px; flex-shrink:0; min-width:220px; padding:0.5rem;">
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.firstName)} ${escapeHtml(d.surname)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idNumber)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID issue date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idIssueDate)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.email)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.cell)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Birth date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.birthDate)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.passport)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.address)}</td></tr>
-              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income tax:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.incomeTaxNumber)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.firstName)} ${escapeHtml(d.surname)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">ID:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idNumber)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">ID issue date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.idIssueDate)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.email)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.cell)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Birth date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.birthDate)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.passport)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.address)}</td></tr>
+              <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Income tax:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(d.incomeTaxNumber)}</td></tr>
             </tbody>
           `;
         });
-
         html += `</table></div>`;
       }
 
       companyViewContent.innerHTML = html;
-
-      // Show dialog
       companyViewDialog.showModal();
-
-      // Edit button
-      editCompanyViewBtn.onclick = () => {
-        companyViewDialog.close();
-        openCompany(id);
-      };
+      $("editCompanyViewBtn").onclick = () => { companyViewDialog.close(); openCompany(id); };
     }
-
-    const individualViewDialog = $("individualViewDialog");
-    const individualViewContent = $("individualViewContent");
-    $("closeIndividualViewBtn").addEventListener("click", () => individualViewDialog.close());
 
     function viewIndividualDetails(id) {
-      const individual = individuals.find(i => i.id === id);
-      if (!individual) return;
-
-      // Individual info table
+      const i = individuals.find(x => x.id === id);
+      if (!i) return;
       const html = `
         <table style="width:100%; border-collapse:collapse; margin-bottom:1rem;">
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">First Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.firstName)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Surname:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.surname)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.idNumber)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">ID Issue Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.idIssueDate)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.email)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.cell)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Birth Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.birthDate)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.passport)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.address)}</td></tr>
-          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem; border-left: none;">Income Tax Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(individual.incomeTaxNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">First Name:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.firstName)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Surname:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.surname)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">ID Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.idNumber)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">ID Issue Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.idIssueDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Email:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.email)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Cell:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.cell)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Birth Date:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.birthDate)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Passport:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.passport)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Address:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.address)}</td></tr>
+          <tr><td style="font-weight:bold; padding:0.25rem 0.5rem;">Income Tax Number:</td><td style="padding:0.25rem 0.5rem;">${escapeHtml(i.incomeTaxNumber)}</td></tr>
         </table>
       `;
-
       individualViewContent.innerHTML = html;
-
-      // Show dialog
       individualViewDialog.showModal();
-
-      // Edit button
-      editIndividualViewBtn.onclick = () => {
-        individualViewDialog.close();
-        openIndividual(id);
-      };
+      $("editIndividualViewBtn").onclick = () => { individualViewDialog.close(); openIndividual(id); };
     }
 
-    function detailRow(label, value) {
-      return `
-        <div class="detail-row">
-          <div class="detail-key">${escapeHtml(label)}</div>
-          <div class="detail-value">${escapeHtml(value || "")}</div>
-        </div>
-      `;
-    }
-
-    function toggleEmpty(listEl, emptyEl, count) {
-      listEl.style.display = count === 0 ? "none" : "grid";
-      emptyEl.style.display = count === 0 ? "block" : "none";
-    }
-
-    function clearTables() {
-      companiesList.innerHTML = "";
-      individualsList.innerHTML = "";
-      toggleEmpty(companiesList, companiesEmpty, 0);
-      toggleEmpty(individualsList, individualsEmpty, 0);
-      companiesCount.textContent = "0";
-      individualsCount.textContent = "0";
-    }
-
-    /* Add buttons */
+    /* =========================
+       Add / Edit / Delete
+    ==========================*/
     addEntityBtn.addEventListener("click", () => {
       const t = addType.value;
       if (t === "company") openCompany(); else openIndividual();
     });
 
-    /* Company dialog logic */
+    // Company
     closeCompanyDialog.addEventListener("click", (e) => { e.preventDefault(); companyDialog.close(); });
     addDirectorBtn.addEventListener("click", () => addDirectorRow());
 
-    companyDialog.querySelector("form").addEventListener("submit", async (e) => {
+    companyDialog.querySelector("form").addEventListener("submit", (e) => {
       e.preventDefault();
       try {
         const payload = readCompanyPayload();
         if (!payload.name) throw new Error("Company name is required");
+        const id = co_id.value || genId();
+        const now = new Date().toISOString();
 
-        const id = co_id.value;
-        if (id) {
-          await updateDoc(doc(db, "companies", id), { ...payload, updatedAt: serverTimestamp() });
+        const idx = companies.findIndex(c => c.id === id);
+        if (idx >= 0) {
+          companies[idx] = { ...companies[idx], ...payload, id, updatedAt: now };
         } else {
-          await addDoc(collection(db, "companies"), { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          companies.push({ ...payload, id, createdAt: now, updatedAt: now });
         }
+        persist();
         companyDialog.close();
+        loadAndRender();
       } catch (err) {
         alert(err.message);
       }
     });
 
-    deleteCompanyBtn.addEventListener("click", async () => {
+    deleteCompanyBtn.addEventListener("click", () => {
       const id = co_id.value;
       if (!id) return;
       if (confirm("Delete this company? This cannot be undone.")) {
-        await deleteDoc(doc(db, "companies", id));
+        companies = companies.filter(c => c.id !== id);
+        persist();
         companyDialog.close();
+        loadAndRender();
       }
     });
 
-    async function openCompany(id) {
+    function openCompany(id) {
       resetCompanyForm();
       if (id) {
-        const snap = await getDoc(doc(db, "companies", id));
-        if (snap.exists()) {
-          const c = snap.data();
-          co_id.value = id;
+        const c = companies.find(x => x.id === id);
+        if (c) {
+          co_id.value = c.id;
           co_name.value = c.name || "";
           co_reg.value = c.registrationNumber || "";
           co_started.value = c.startedDate || "";
@@ -821,7 +934,7 @@
         idIssueDate: val(row, ".d_id_issue"),
         idNumber: val(row, ".d_id"),
         email: val(row, ".d_email"),
-        birthDate: val(row, ".d_birth"), 
+        birthDate: val(row, ".d_birth"),
         cell: val(row, ".d_cell"),
         passport: val(row, ".d_passport"),
         address: val(row, ".d_address"),
@@ -837,7 +950,7 @@
         payENumber: co_payE.value.trim(),
         publicOfficer: co_officer.value.trim(),
         representative: co_rep.value.trim(),
-        directors,
+        directors
       };
     }
 
@@ -845,7 +958,6 @@
       const row = document.createElement("div");
       row.className = "director-row border border-gray-200 rounded-xl p-3";
       row.dataset.dirId = data.dirId || genId();
-
       row.innerHTML = `
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
@@ -854,7 +966,7 @@
           </div>
           <div>
             <label>Surname <span style="color:red">*</span></label>
-            <input class="input d_surname" placeholder="Jansen van Vuurent" value="${escAttr(data.surname)}" />
+            <input class="input d_surname" placeholder="Jansen van Vuuren" value="${escAttr(data.surname)}" />
           </div>
           <div>
             <label>ID Issue Date</label>
@@ -893,16 +1005,21 @@
           <button type="button" class="btn btn-danger d_remove">Remove</button>
         </div>
       `;
-
       row.querySelector(".d_remove").addEventListener("click", () => row.remove());
       directorsContainer.appendChild(row);
     }
 
+    function deleteCompany(id) {
+      if (!confirm("Delete this company? This cannot be undone.")) return;
+      companies = companies.filter(c => c.id !== id);
+      persist();
+      loadAndRender();
+    }
 
-    /* Individual dialog logic */
+    // Individual
     closeIndividualDialog.addEventListener("click", (e) => { e.preventDefault(); individualDialog.close(); });
 
-    individualDialog.querySelector("form").addEventListener("submit", async (e) => {
+    individualDialog.querySelector("form").addEventListener("submit", (e) => {
       e.preventDefault();
       try {
         const payload = {
@@ -911,50 +1028,55 @@
           idIssueDate: in_id_issue.value,
           idNumber: in_id.value.trim(),
           email: in_email.value.trim(),
-          birthDate: in_birth.value, 
+          birthDate: in_birth.value,
           cell: in_cell.value.trim(),
           passport: in_passport.value.trim(),
           incomeTaxNumber: in_tax.value.trim(),
-          address: in_address.value.trim(),
-          updatedAt: serverTimestamp()
+          address: in_address.value.trim()
         };
         if (!payload.firstName) throw new Error("Client name is required");
         if (!payload.surname) throw new Error("Client surname is required");
 
-        const id = in_iddoc.value;
-        if (id) {
-          await updateDoc(doc(db, "individuals", id), payload);
+        const id = in_iddoc.value || genId();
+        const now = new Date().toISOString();
+
+        const idx = individuals.findIndex(i => i.id === id);
+        if (idx >= 0) {
+          individuals[idx] = { ...individuals[idx], ...payload, id, updatedAt: now };
         } else {
-          await addDoc(collection(db, "individuals"), { ...payload, createdAt: serverTimestamp() });
+          individuals.push({ ...payload, id, createdAt: now, updatedAt: now });
         }
+        persist();
         individualDialog.close();
+        loadAndRender();
       } catch (err) {
         alert(err.message);
       }
     });
 
-    deleteIndividualBtn.addEventListener("click", async () => {
+    deleteIndividualBtn.addEventListener("click", () => {
       const id = in_iddoc.value;
       if (!id) return;
       if (confirm("Delete this individual? This cannot be undone.")) {
-        await deleteDoc(doc(db, "individuals", id));
+        individuals = individuals.filter(i => i.id !== id);
+        persist();
         individualDialog.close();
+        loadAndRender();
       }
     });
 
-    async function openIndividual(id) {
+    function openIndividual(id) {
       resetIndividualForm();
       if (id) {
-        const snap = await getDoc(doc(db, "individuals", id));
-        if (snap.exists()) {
-          const i = snap.data();
-          in_iddoc.value = id;
+        const i = individuals.find(x => x.id === id);
+        if (i) {
+          in_iddoc.value = i.id;
           in_first.value = i.firstName || "";
           in_surname.value = i.surname || "";
           in_id_issue.value = i.idIssueDate || "";
           in_id.value = i.idNumber || "";
           in_email.value = i.email || "";
-          in_birth.value = i.birthDate || ""; 
+          in_birth.value = i.birthDate || "";
           in_cell.value = i.cell || "";
           in_passport.value = i.passport || "";
           in_tax.value = i.incomeTaxNumber || "";
@@ -976,36 +1098,49 @@
       in_id_issue.value = "";
       in_id.value = "";
       in_email.value = "";
-      in_id_issue.value = "";
+      in_birth.value = "";
       in_cell.value = "";
       in_passport.value = "";
       in_tax.value = "";
       in_address.value = "";
     }
 
-    /* Utils */
+    function toggleEmpty() {
+      const emptyState = document.getElementById("emptyState");
+      if (!emptyState) return;
+
+      const hasCompanies = companies && companies.length > 0;
+      const hasIndividuals = individuals && individuals.length > 0;
+
+      if (hasCompanies || hasIndividuals) {
+        emptyState.classList.add("hidden");
+      } else {
+        emptyState.classList.remove("hidden");
+      }
+    }
+
+
+    /* =========================
+       Utils
+    ==========================*/
     function val(scope, sel) {
       const el = scope.querySelector(sel);
       return el ? el.value.trim() : "";
     }
     function escapeHtml(str = "") {
-      return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
-    function escAttr(str = "") {
-      return escapeHtml(String(str));
-    }
+    function escAttr(str = "") { return escapeHtml(String(str)); }
     function metaText(obj) {
-      const created = obj.createdAt?.toDate?.() || null;
-      const updated = obj.updatedAt?.toDate?.() || null;
+      const created = obj.createdAt ? new Date(obj.createdAt) : null;
+      const updated = obj.updatedAt ? new Date(obj.updatedAt) : null;
       const fmt = (d) => d ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d) : null;
       const parts = [];
       if (created) parts.push(`Created ${fmt(created)}`);
       if (updated) parts.push(`Updated ${fmt(updated)}`);
       return parts.join(" · ");
     }
-    function genId() {
-      return Math.random().toString(36).slice(2) + Date.now().toString(36);
-    }
+
+    loadAndRender();
   </script>
 </body>
-</html>
